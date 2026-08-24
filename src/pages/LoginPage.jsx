@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import banner from '../assets/banner_stable.png'
 
 const inputClass =
   'w-full rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-sm text-neutral-900 focus:border-indigo-300 focus:outline-none focus:ring-1 focus:ring-indigo-200'
@@ -37,8 +38,8 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
       <div className="w-full max-w-sm rounded-lg border border-neutral-200 bg-white p-6">
-        <h1 className="text-lg font-semibold text-neutral-900">Stable</h1>
-        <p className="mt-1 text-sm text-neutral-500">Sign in to your dashboard.</p>
+        <img src={banner} alt="Stable" className="h-7 w-auto" />
+        <p className="mt-2 text-sm text-neutral-500">Sign in to your dashboard.</p>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3">
           <label className="block">

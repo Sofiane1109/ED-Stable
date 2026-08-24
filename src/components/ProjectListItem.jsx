@@ -3,12 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { StatusDropdown } from './StatusDropdown'
 import { LinkIcon } from './LinkIcon'
 import { formatDueDate, formatRelativeTime } from '../lib/time'
-
-function getLastActivity(project) {
-  const noteDates = (project.project_notes ?? []).map((note) => note.created_at)
-  const latest = [project.created_at, ...noteDates].sort().at(-1)
-  return formatRelativeTime(latest)
-}
+import { getLastActivityIso } from '../lib/project'
 
 export function ProjectListItem({ project, onStatusChange, onDelete }) {
   const navigate = useNavigate()
@@ -47,7 +42,7 @@ export function ProjectListItem({ project, onStatusChange, onDelete }) {
       )}
 
       <div className="mt-3 flex items-center justify-between text-[11px] text-neutral-400">
-        <span>Updated {getLastActivity(project)}</span>
+        <span>Updated {formatRelativeTime(getLastActivityIso(project))}</span>
         <span>{project.due_date ? `Due ${formatDueDate(project.due_date)}` : 'No due date'}</span>
       </div>
     </div>

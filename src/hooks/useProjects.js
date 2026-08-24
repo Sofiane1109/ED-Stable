@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
-const PROJECT_LIST_SELECT = '*, project_links(id, type, url), project_notes(created_at)'
+const PROJECT_LIST_SELECT = '*, project_links(id, type, url), project_notes(created_at), project_tasks(status)'
 
 export function useProjects() {
   const [projects, setProjects] = useState([])

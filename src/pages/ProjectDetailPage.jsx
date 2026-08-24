@@ -9,6 +9,7 @@ import { StatusDropdown } from '../components/StatusDropdown'
 import { LinksSection } from '../components/LinksSection'
 import { NotesSection } from '../components/NotesSection'
 import { KanbanBoard } from '../components/KanbanBoard'
+import { GithubActivityCard } from '../components/GithubActivityCard'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { supabase } from '../lib/supabase'
 
@@ -185,6 +186,10 @@ export function ProjectDetailPage() {
       <div className="mt-6">
         <h2 className="mb-2 text-sm font-medium text-neutral-900">Tasks</h2>
         <KanbanBoard tasks={tasks} />
+      </div>
+
+      <div className="mt-6">
+        <GithubActivityCard githubUrl={links.links.find((link) => link.type === 'github')?.url} />
       </div>
 
       {confirmDelete && (
