@@ -1,14 +1,25 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useProjects } from '../hooks/useProjects'
-import { ProjectCard } from '../components/ProjectCard'
+import { ProjectListItem } from '../components/ProjectListItem'
+import { SortableProjectListItem } from '../components/SortableProjectListItem'
 import { ProjectFormModal } from '../components/ProjectFormModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { PROJECT_STATUSES, STATUS_LABELS } from '../lib/constants'
+
+const FILTERS = [{ value: 'all', label: 'All' }, ...PROJECT_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }))]
 
 export function ProjectsPage() {
-  const { projects, loading, error, createProject, updateProjectStatus, deleteProject } = useProjects()
+  const { projects, loading, error, createProject, updateProjectStatus, deleteProject, reorderProjects } = useProjects()
   const [showForm, setShowForm] = useState(false)
   const [pendingDelete, setPendingDelete] = useState(null)
+  const [statusFilter, setStatusFilter] = useState('all')
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+
+  const filteredProjects =
+    statusFilter === 'all' ? projects : projects.filter((project) => project.status === statusFilter)
 
   const handleDelete = async () => {
     if (!pendingDelete) return
@@ -16,8 +27,16 @@ export function ProjectsPage() {
     setPendingDelete(null)
   }
 
+  const handleDragEnd = (event) => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const oldIndex = projects.findIndex((project) => project.id === active.id)
+    const newIndex = projects.findIndex((project) => project.id === over.id)
+    reorderProjects(arrayMove(projects, oldIndex, newIndex).map((project) => project.id))
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="px-6 py-8 lg:px-10">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold text-neutral-900">Projects</h1>
@@ -33,6 +52,23 @@ export function ProjectsPage() {
           <Plus size={15} />
           New project
         </button>
+      </div>
+
+      <div className="mb-4 flex items-center gap-4 border-b border-neutral-200">
+        {FILTERS.map((filter) => (
+          <button
+            key={filter.value}
+            type="button"
+            onClick={() => setStatusFilter(filter.value)}
+            className={`border-b-2 px-0.5 pb-2 text-sm font-medium transition-colors ${
+              statusFilter === filter.value
+                ? 'border-indigo-600 text-indigo-600'
+                : 'border-transparent text-neutral-400 hover:text-neutral-600'
+            }`}
+          >
+            {filter.label}
+          </button>
+        ))}
       </div>
 
       {loading && <p className="text-sm text-neutral-400">Loading projects...</p>}
@@ -51,10 +87,31 @@ export function ProjectsPage() {
         </div>
       )}
 
-      {!loading && !error && projects.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {projects.map((project) => (
-            <ProjectCard
+      {!loading && !error && projects.length > 0 && filteredProjects.length === 0 && (
+        <p className="text-sm text-neutral-400">No projects with this status.</p>
+      )}
+
+      {!loading && !error && filteredProjects.length > 0 && statusFilter === 'all' && (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={filteredProjects.map((project) => project.id)} strategy={verticalListSortingStrategy}>
+            <div className="space-y-2">
+              {filteredProjects.map((project) => (
+                <SortableProjectListItem
+                  key={project.id}
+                  project={project}
+                  onStatusChange={(target, status) => updateProjectStatus(target.id, status)}
+                  onDelete={setPendingDelete}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+
+      {!loading && !error && filteredProjects.length > 0 && statusFilter !== 'all' && (
+        <div className="space-y-2">
+          {filteredProjects.map((project) => (
+            <ProjectListItem
               key={project.id}
               project={project}
               onStatusChange={(target, status) => updateProjectStatus(target.id, status)}
@@ -69,7 +126,7 @@ export function ProjectsPage() {
       {pendingDelete && (
         <ConfirmDialog
           title="Delete project"
-          message={`Delete "${pendingDelete.name}"? This also removes its links and notes. This cannot be undone.`}
+          message={`Delete "${pendingDelete.name}"? This also removes its links, notes and tasks. This cannot be undone.`}
           confirmLabel="Delete"
           onConfirm={handleDelete}
           onCancel={() => setPendingDelete(null)}

@@ -21,6 +21,7 @@ export function ProjectFormModal({ onClose, onSubmit }) {
   const [slugTouched, setSlugTouched] = useState(false)
   const [status, setStatus] = useState('prospect')
   const [description, setDescription] = useState('')
+  const [dueDate, setDueDate] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
 
@@ -41,6 +42,7 @@ export function ProjectFormModal({ onClose, onSubmit }) {
         slug: slug.trim(),
         status,
         description: description.trim() || null,
+        due_date: dueDate || null,
       })
       onClose()
     } catch (submitError) {
@@ -81,6 +83,14 @@ export function ProjectFormModal({ onClose, onSubmit }) {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             rows={3}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Due date">
+          <input
+            type="date"
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
             className={inputClass}
           />
         </Field>

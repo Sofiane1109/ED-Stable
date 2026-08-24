@@ -13,7 +13,7 @@ export function useProjects() {
     const { data, error } = await supabase
       .from('projects')
       .select(PROJECT_LIST_SELECT)
-      .order('created_at', { ascending: false })
+      .order('position', { ascending: true })
 
     if (error) {
       setError(error.message)
@@ -29,16 +29,20 @@ export function useProjects() {
     fetchProjects()
   }, [fetchProjects])
 
-  const createProject = useCallback(async (project) => {
-    const { data, error } = await supabase
-      .from('projects')
-      .insert(project)
-      .select(PROJECT_LIST_SELECT)
-      .single()
-    if (error) throw new Error(error.message)
-    setProjects((current) => [data, ...current])
-    return data
-  }, [])
+  const createProject = useCallback(
+    async (project) => {
+      const nextPosition = projects.reduce((max, current) => Math.max(max, current.position ?? 0), -1) + 1
+      const { data, error } = await supabase
+        .from('projects')
+        .insert({ ...project, position: nextPosition })
+        .select(PROJECT_LIST_SELECT)
+        .single()
+      if (error) throw new Error(error.message)
+      setProjects((current) => [...current, data])
+      return data
+    },
+    [projects],
+  )
 
   const updateProjectStatus = useCallback(async (projectId, status) => {
     const { data, error } = await supabase
@@ -58,6 +62,16 @@ export function useProjects() {
     setProjects((current) => current.filter((project) => project.id !== projectId))
   }, [])
 
+  const reorderProjects = useCallback((orderedIds) => {
+    setProjects((current) => {
+      const byId = new Map(current.map((project) => [project.id, project]))
+      return orderedIds.map((id, index) => ({ ...byId.get(id), position: index }))
+    })
+    Promise.all(
+      orderedIds.map((id, index) => supabase.from('projects').update({ position: index }).eq('id', id)),
+    ).catch((persistError) => setError(persistError.message))
+  }, [])
+
   return {
     projects,
     loading,
@@ -66,5 +80,6 @@ export function useProjects() {
     createProject,
     updateProjectStatus,
     deleteProject,
+    reorderProjects,
   }
 }

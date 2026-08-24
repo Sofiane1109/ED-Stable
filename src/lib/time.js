@@ -19,3 +19,13 @@ export function formatRelativeTime(isoDate) {
     year: 'numeric',
   })
 }
+
+export function formatDueDate(dateStr) {
+  const date = new Date(`${dateStr}T00:00:00`)
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: sameYear ? undefined : 'numeric',
+  })
+}
